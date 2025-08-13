@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LAKASA Booking</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(180deg, #014d4a, #5b3a29, #c2a27a);
+        margin: 0;
+        padding: 0;
+        color: white;
+        text-align: center;
+    }
+    h1 {
+        font-size: 2.5em;
+        margin: 20px 0;
+        text-shadow: 0 0 10px #00e5d4, 0 0 20px #00e5d4;
+    }
+    .slots {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 10px;
+    }
+    .slot {
+        background: #006d66;
+        color: white;
+        padding: 15px;
+        margin: 5px;
+        border-radius: 12px;
+        font-size: 1.2em;
+        cursor: pointer;
+        transition: 0.3s;
+        min-width: 100px;
+    }
+    .slot:hover {
+        background: #009e92;
+        transform: scale(1.05);
+    }
+    .booked {
+        background: #555;
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+    /* Popup */
+    #popup {
+        position: fixed;
+        bottom: -200px;
+        left: 0;
+        right: 0;
+        background: #1b1b1b;
+        padding: 20px;
+        border-top-left-radius: 15px;
+        border-top-right-radius: 15px;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.6);
+        transition: bottom 0.4s ease-in-out;
+    }
+    #popup.show {
+        bottom: 0;
+    }
+    button {
+        background: #00b3a1;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 1.1em;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #00e5d4;
+    }
+</style>
+</head>
+<body>
+
+<h1>LAKASA</h1>
+<div class="slots" id="slots"></div>
+
+<div id="popup">
+    <p>Επιβεβαιώνετε το ραντεβού σας;</p>
+    <button onclick="confirmBooking()">Ναι</button>
+    <button onclick="closePopup()">Άκυρο</button>
+</div>
+
+<script>
+const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQazHxje_4OuqEtriIA8JwTzPJWy2SbKhu86wAmEBOn3XsNPxTbejZBKXNVLPLfAlfAU6rW_2_KF60n/pub?output=csv";
+const bookingUrl = "https://script.google.com/macros/s/AKfycbwvG85sgz2Y__QcGqtMd7qNo0RrjElmBB23HyIU-3KnNM5D0KYlklnI9O5RFaZMpXCV/exec";
+
+let selectedSlot = null;
+
+// Generate all slots
+function generateSlots() {
+    const startHour = 12, endHour = 20;
+    const slots = [];
+    for (let h = startHour; h < endHour; h++) {
+        slots.push(`${h}:00`);
+        slots.push(`${h}:30`);
+    }
+    return slots;
+}
+
+// Load booked slots
+async function loadSlots() {
+    const res = await fetch(csvUrl);
+    const text = await res.text();
+    const booked = text.split("\n").map(row => row.trim()).filter(r => r);
+
+    const slotsDiv = document.getElementById("slots");
+    slotsDiv.innerHTML = "";
+
+    generateSlots().forEach(slot => {
+        const btn = document.createElement("div");
+        btn.classList.add("slot");
+        btn.textContent = slot;
+        if (booked.includes(slot)) {
+            btn.classList.add("booked");
+        } else {
+            btn.onclick = () => openPopup(slot);
+        }
+        slotsDiv.appendChild(btn);
+    });
+}
+
+function openPopup(slot) {
+    selectedSlot = slot;
+    document.getElementById("popup").classList.add("show");
+}
+
+function closePopup() {
+    document.getElementById("popup").classList.remove("show");
+}
+
+async function confirmBooking() {
+    if (!selectedSlot) return;
+    await fetch(`${bookingUrl}?time=${encodeURIComponent(selectedSlot)}`);
+    alert("Το ραντεβού σας καταχωρήθηκε!");
+    closePopup();
+    loadSlots();
+}
+
+loadSlots();
+</script>
+
+</body>
+</html>
